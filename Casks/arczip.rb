@@ -1,12 +1,12 @@
 cask "arczip" do
-  version "1.2.5"
-  sha256 "e3f95029daf55d239da8d0cad2cc9bee1c1170c174cbe8410790660d30d283c5"
+  version "1.2.6"
+  sha256 "5ff95b71cf04bf831e4006f645494da243044fe298eb8e9c889c694ac3083241"
 
   # 官方 Sparkle appcast 的 enclosure 即此 zip（根级 ArcZip.app，ditto 友好），
   # 版本/链接/sha 由 scripts/bump-arczip.sh 解析 appcast 改写。
   # appcast 同时给出 sparkle:shortVersionString 与 sparkle:version(构建号)，
   # cask 只跟短版本号，构建号仅供 bump 脚本挑选 item。
-  url "https://download.arczip.app/releases/1.2.5/384/ArcZip-1.2.5-384.zip"
+  url "https://download.arczip.app/releases/1.2.6/413/ArcZip-1.2.6-413.zip"
   name "ArcZip"
   desc "Archive extraction tool supporting zip, rar, 7z and more"
   homepage "https://arczip.app/"

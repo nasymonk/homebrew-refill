@@ -34,7 +34,9 @@ def find_field(item, local):
     return m.group(1) if m else None
 
 cands = []
-for item in re.findall(r"<item>.*?</item>", xml, re.S):
+# item 可能带属性（2026-11-21 上游给最新条目的 item 加了 xmlns:sparkle），
+# 必须允许 <item ...> 形式，否则会漏掉最新版本并误判 already up-to-date。
+for item in re.findall(r"<item\b[^>]*>.*?</item>", xml, re.S):
     enc = re.search(r"<enclosure\b[^>]*>", item)
     if not enc:
         continue
