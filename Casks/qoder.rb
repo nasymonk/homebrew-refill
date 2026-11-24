@@ -1,15 +1,15 @@
 cask "qoder" do
-  version "0.5.17"
+  version "0.5.18"
 
   # 全新 Qoder（agentic platform，2026-08 发布，与 "Qoder IDE" 1.2x 线是不同产品）；
   # 桶内只有带版本号路径，版本来自官方更新接口（desktop 通道），
   # 版本/sha256/app 名由 scripts/bump-qoder.sh 改写。
   on_arm do
-    sha256 "a819d468d41185e518c783bd568d22be6146ff1c07588d668eca446f64d488a4"
+    sha256 "155a72d697482ba2763be36a48840c792464627c1f031a4123f46d706f89d5aa"
     url "https://download.qoder.com.cn/qoder-app/releases/#{version}/Qoder-mac-arm64.zip"
   end
   on_intel do
-    sha256 "6c5111132b00b4ede1f620602e95043011135159f6f96ef426a4f752345cdd7b"
+    sha256 "77207f56cb1fe2ec8cad10a8117c281611cabc3d5f8d57f6d3109c1b14297245"
     url "https://download.qoder.com.cn/qoder-app/releases/#{version}/Qoder-mac-x64.zip"
   end
 
