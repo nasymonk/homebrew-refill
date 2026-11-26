@@ -2,8 +2,6 @@
 # 统一上游取数通道，供 bump-*.sh 通过 source 调用。
 #
 # 背景（2026-11-15 排查）：
-#  - GitHub Actions 境外 runner 请求 download.arczip.app/appcast.xml 被
-#    Cloudflare 以 403 拒绝，arczip 自 2026-10-25 起停止跟踪上游；
 #  - www.codebuddy.cn/v2/update 对境外 runner 返回旧渠道版本（5.9.3），
 #    国内已是 5.11.3，CI 因此持续判定 already up-to-date。
 # 因此版本信息统一优先经 ACS（中国大陆出口）获取；ACS 不可用时退回本机直连，
@@ -40,7 +38,7 @@ EOS
 _upstream_check_url() {
   local url="$1"
   case "$url" in
-    https://download.arczip.app/*|https://www.codebuddy.cn/*|https://download.codebuddy.cn/*) ;;
+    https://www.codebuddy.cn/*|https://download.codebuddy.cn/*) ;;
     *) echo "upstream: URL 不在白名单，拒绝访问: $url" >&2; return 1 ;;
   esac
   # URL 会被拼进远端 shell 命令，只允许常规字符集（排除引号、$、反引号、空格等）
