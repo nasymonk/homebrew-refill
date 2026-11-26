@@ -1,17 +1,17 @@
 cask "qoder-cn" do
-  version "0.5.18"
+  version "0.5.20"
 
   # Qoder CN 全新形态（与 "Qoder CN IDE" 1.2x 线是不同产品）。
   # 版本/sha256 由 scripts/bump-qoder-cn.sh 改写。
   # static.qoder.com.cn 为发布源（其 latest-mac.yml 自指向本域名），
   # qoder-app.oss-cn-beijing 仅为镜像桶，故不作下载与 livecheck 依据。
   on_arm do
-    sha256 "09308da98ef89318ea5e868243ab9707bd877607c61088ac37fdc73c6991c104"
+    sha256 "f38904bbada40427cc67a3efc3b5ce388ab8e150a90e0276c371fe41ceb93e9c"
 
     url "https://static.qoder.com.cn/qoder-app/releases/#{version}/Qoder-CN-mac-arm64.zip"
   end
   on_intel do
-    sha256 "4f268fb2f6ac868fbc489d7f08c0ba51a6d14f9ec13449a3127c10b431684314"
+    sha256 "9d680634c692994805b8314b88cc17886aedfe357c27958dfd598bef195b0430"
 
     url "https://static.qoder.com.cn/qoder-app/releases/#{version}/Qoder-CN-mac-x64.zip"
   end
