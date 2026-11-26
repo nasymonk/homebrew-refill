@@ -26,23 +26,23 @@ brew uninstall --cask --zap <cask>  # 深度卸载,清除 Library 残留
 | :--- | :--- | :---: | :--- | :--- |
 | `buhocleaner` | BuhoCleaner | Universal | Sparkle appcast | [链接](https://www.drbuho.com/buhocleaner) |
 | `deepseek-harness` | DeepSeek Harness | arm64 | 官方 electron-builder YAML | [链接](https://www.deepseek.com/harness/) |
-| `iqiyi` | 爱奇艺 | Universal | 官方固定 URL 原地覆写、按地域分发;CI 经 ACS 取包重打成 zip 镜像 | [链接](https://app.iqiyi.com/mac/player/index.html) |
+| `iqiyi` | 爱奇艺 | Universal | 官方固定 URL 原地覆写;CI 直连取包、重打成 zip 镜像托管 ACS | [链接](https://app.iqiyi.com/mac/player/index.html) |
 | `qoder` | Qoder(国际版) | arm64 / Intel | 官方更新接口 + OSS 校验 | [链接](https://qoder.com/) |
 | `qoder-cn` | Qoder(国内版) | arm64 / Intel | `static.qoder.com.cn` 的 `latest-mac.yml` | [链接](https://qoder.com.cn/) |
 | `qoder-ide` | Qoder IDE | arm64 / Intel | 官方更新接口 + OSS 校验 | [链接](https://qoder.com/) |
-| `workbuddy` | WorkBuddy | arm64 / Intel | CodeBuddy `/v2/update` 接口 | [链接](https://www.workbuddy.cn/) |
+| `workbuddy` | WorkBuddy | 仅 arm64 | CodeBuddy `/v2/update` 接口 | [链接](https://www.workbuddy.cn/) |
 
 ## 更新机制
 
 - **直链型**(`buhocleaner`、`deepseek-harness`、`qoder`、`qoder-cn`、`qoder-ide`、`workbuddy`):上游本身就是 zip 或可正常挂载的 DMG。CI 比对版本后改写 `version` / `sha256`,安装时直接从官方地址下载。由 `.github/workflows/autobump.yml` 在 `ubuntu-latest` 上每 15 分钟巡检。
-- **上游取数通道**(`scripts/upstream.sh`,2026-11-15 引入):`workbuddy` 的上游数据经 ACS(中国大陆出口)获取。`www.codebuddy.cn/v2/update` 曾对境外返回旧渠道版本(CI 曾持续读到 5.9.3 而国内已是 5.11.3),会让 cask 静默停更。大文件(WorkBuddy 双架构各约 450MB)在 ACS 端下载并计算 `sha256` / 读取包内 `.app` 名,只回传一行文本,避免近 1GB 跨国传输拖垮巡检超时。ACS 不可用时自动退回 runner 直连(带浏览器 UA 与重试),未配置 Secret 的 fork 仍可运行,只是可能取不到国内视角的版本。
-- **重打包镜像型**(`iqiyi`):官方 DMG 在 macOS 26/27 上无法被 Homebrew 直接安装(未签名镜像、只读卷清理 `.DS_Store`),且同一固定 URL 会按地域分发不同构建。因此 CI 先经国内 ACS 取回 DMG 再传回 runner,挂载读取 App Bundle 得到国内用户实际能拿到的版本,校验签名/公证后用 `ditto` 重打成 zip,SSH 上传到 ACS(`https://doc.rootfly.xyz/refill/<cask>/`),cask 指向该镜像——安装时 Homebrew 解 zip 走 `ditto`,不碰 `hdiutil`。因依赖 `hdiutil`/`ditto`/`codesign`,由 `.github/workflows/autobump-iqiyi.yml` 在 `macos-latest` 上每小时巡检。
+- **重打包镜像型**(`iqiyi`):官方 DMG 在 macOS 26/27 上无法被 Homebrew 直接安装(未签名镜像、只读卷清理 `.DS_Store`)。CI 在 runner 上直连官方取回 DMG,挂载读取 App Bundle 的 `CFBundleShortVersionString` 作为权威版本(页面文案会滞后),校验签名/公证后用 `ditto` 重打成 zip,SSH 上传到 ACS(`https://doc.rootfly.xyz/refill/<cask>/`),cask 指向该镜像——安装时 Homebrew 解 zip 走 `ditto`,不碰 `hdiutil`。因依赖 `hdiutil`/`ditto`/`codesign`,由 `.github/workflows/autobump-iqiyi.yml` 在 `macos-latest` 上每小时巡检。厂商曾对同一固定 URL 按地域分发不同构建(2026-10 实测),2026-11-27 三视角实测已统一为同一构建;若地域分发恢复,需改回经 ACS 取包。
+- **架构范围**:`workbuddy` 只收录 arm64(加 `depends_on arch: :arm64`,Intel 拒绝安装),其 bump 脚本仅下载 arm64 包计算摘要;其余多架构 cask 仍由各自的 `on_arm` / `on_intel` 块维护。所有上游接口与安装包均由 GitHub runner 直连官方获取,不依赖 ACS 中转。
 
 两个 workflow 共用 `concurrency: refill-autobump`,不会同时 push。
 
 巡检失败可见:每个 cask 由 `scripts/run-bump.sh` 包装执行,单个失败不阻塞其余,但会记入 Job summary 的「cask / 结果 / 详情」表;任一 cask 失败则本次 autobump 变红(`scripts/finish-bump.sh`)。每个 bump step 有 25 分钟超时,超时的 cask 记为 `FAIL`,其余 cask 仍会由 `if: always()` 的步骤提交。
 
-两个 workflow 都需要 CI 能 SSH 到 ACS:私钥在仓库 Secret `ACS_SSH_KEY`(不入库),公钥在 ACS 的 `authorized_keys`。`autobump` 用它取 `workbuddy` 的上游数据,`autobump-iqiyi` 用它取包并上传镜像。未配置该 Secret 的 fork 会退回直连并跳过重打包型 cask。ACS 上每个 cask 只保留最近 2 个历史 zip 以便回滚。
+只有 `autobump-iqiyi` 需要 CI 能 SSH 到 ACS:私钥在仓库 Secret `ACS_SSH_KEY`(不入库),公钥在 ACS 的 `authorized_keys`,用于上传重打好的镜像。未配置该 Secret 的 fork 会跳过该 cask。`autobump` 已不依赖 ACS。ACS 上每个 cask 只保留最近 2 个历史 zip 以便回滚。
 
 ## App Store 专属软件(非 Cask)
 
@@ -70,8 +70,8 @@ curl -fsSL 'https://itunes.apple.com/lookup?id=6762439757&country=cn' \
 
 1. 在 `Casks/<name>.rb` 添加标准 cask 定义。
 2. 在 `scripts/bump-<name>.sh` 编写上游检测脚本,并注册进 `.github/workflows/autobump.yml`,用 `bash scripts/run-bump.sh <name> bash scripts/bump-<name>.sh Casks/<name>.rb` 调用(以保留巡检汇总)。
-   - 上游若存在地域分发或境外访问受限,在脚本开头 `source "$(dirname "${BASH_SOURCE[0]}")/upstream.sh"`,用 `upstream_cat` / `upstream_sha256` / `upstream_zip_info` 取数(见 `scripts/bump-workbuddy.sh`);大文件务必在 ACS 端算摘要,不要回传 runner。
-   - 上游若是新版 macOS 上无法直接安装的 DMG,参考 `scripts/bump-iqiyi.sh`(ACS 取包 → 挂载 → `ditto` 重打成 zip → SSH 上传镜像)。
+   - 上游若存在地域分发且已实测多出口构建不同,才考虑经 ACS 取包(见 `scripts/bump-iqiyi.sh` 的早期版本);常规情况一律由 runner 直连官方,不要引入中转依赖。
+   - 上游若是新版 macOS 上无法直接安装的 DMG,参考 `scripts/bump-iqiyi.sh`(runner 直连取包 → 挂载 → `ditto` 重打成 zip → SSH 上传镜像)。
    - Sparkle appcast 既支持 enclosure 属性式 `sparkle:version="..."`,也支持子元素式 `<sparkle:version>...</sparkle:version>`,解析脚本需兼容两者。
 3. 本地验证 `brew install --cask ./Casks/<name>.rb` 与 `brew uninstall --cask --zap <name>`(确认 zap 路径完整)后提交 PR。
 

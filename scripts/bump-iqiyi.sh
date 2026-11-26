@@ -8,10 +8,11 @@
 #  2) macOS 26/27 上 Homebrew 暂存只读 DMG 时会因清理 .DS_Store 报
 #     “Read-only file system”而安装失败，故挂载取出 .app 后重打成 zip
 #     （Homebrew 解 zip 走 ditto，不碰 hdiutil），托管到自有 ACS。
-#  3) 厂商对同一个 DMG 做地域分发：2026-10-06 实测美国 GitHub runner 取到 50MB 的
-#     17.8.0，而中国大陆侧同一 URL 是 73.7MB 的 17.9.0。runner 站在国外，直接取包
-#     会让"权威版本"取决于边缘，既可能漏升级，也可能把国内拿不到的构建重打包发给
-#     国内用户。因此页面与 DMG 一律经 ACS（国内）下载后传回本机处理。
+#  3) 厂商曾对同一 DMG 做地域分发（2026-10-06 实测美国 runner 拿到 50MB/17.8.0、
+#     国内 73.7MB/17.9.0），故早期经 ACS 取包。2026-11-27 三视角实测（本机、
+#     ACS 北京、GitHub 美国 runner）同一 URL 均返回 77060986 字节的同一构建，
+#     三段 Range sha256 完全一致，地域分发已消失。故页面与 DMG 改由 runner 直连
+#     官方获取；若厂商恢复地域分发，需恢复经 ACS 取包。
 #
 # 运行在 macOS（GitHub Actions macos runner，或本机手动）。schedule 实测每天只跑 4~6 次
 # （GitHub 对 macOS runner 的定时触发会延后），并非注释里写的每小时。
@@ -58,34 +59,33 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 经 ACS（中国大陆）取回上游文件，使版本判定与国内用户看到的构建一致。
-# 远端只接受严格匹配官方形态的 URL，避免把来路不明的字符串拼进远端 shell。
-fetch_via_acs() {
-  local url="$1" dst="$2" remote
-  remote="/tmp/refill-iqiyi.$$.part"
-  ssh "$ACS_HOST" "curl -fsSL --retry 3 --max-time 900 -o '$remote' '$url'"
-  scp -q "$ACS_HOST:$remote" "$dst" || { ssh "$ACS_HOST" "rm -f '$remote'"; return 1; }
-  ssh "$ACS_HOST" "rm -f '$remote'"
+# runner 直连官方取回上游文件（2026-11-27 起地域分发已消失）。
+# URL 形态在上游解析后已严格校验，此处只访问 static-d.iqiyi.com 与官方页面。
+fetch_upstream() {
+  local url="$1" dst="$2"
+  curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors --max-time 900 \
+    -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" \
+    -o "$dst" "$url"
 }
 
 # --- 1. 解析 DMG 地址（页面结构变化时回退到固定地址） ---
 html=""
-if fetch_via_acs "$PAGE" "$tmp/page.html"; then
+if fetch_upstream "$PAGE" "$tmp/page.html"; then
   html=$(cat "$tmp/page.html")
 else
-  echo "::warning::经 ACS 取下载页失败，回退到固定 DMG 地址" >&2
+  echo "::warning::取下载页失败，回退到固定 DMG 地址" >&2
 fi
 dmg_url=$(grep -oE 'https://static-d\.iqiyi\.com/ext/common/iQIYIMedia_[0-9]+\.dmg' <<<"$html" | head -1 || true)
 [ -n "$dmg_url" ] || dmg_url="$FALLBACK_DMG"
 if ! [[ "$dmg_url" =~ ^https://static-d\.iqiyi\.com/ext/common/iQIYIMedia_[0-9]+\.dmg$ ]]; then
-  echo "DMG 地址不符合官方形态，拒绝交给远端 shell: $dmg_url" >&2
+  echo "DMG 地址不符合官方形态，拒绝下载: $dmg_url" >&2
   exit 1
 fi
 
 cur=$(grep -m1 'version "' "$CASK" | sed -E 's/.*version "([^"]+)".*/\1/')
 
 # --- 2. 下载并挂载，读权威版本 ---
-fetch_via_acs "$dmg_url" "$tmp/app.dmg"
+fetch_upstream "$dmg_url" "$tmp/app.dmg"
 mount_dmg "$tmp/app.dmg"
 app_path=$(find "$mnt" -maxdepth 1 -name '*.app' | head -1)
 new_ver=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app_path/Contents/Info.plist")
@@ -97,7 +97,7 @@ if [ "$(ver_key "$new_ver")" -eq "$(ver_key "$cur")" ]; then
 fi
 if [ "$(ver_key "$new_ver")" -lt "$(ver_key "$cur")" ]; then
   # 不做降级；但这是异常信号（厂商覆写了更旧的构建，或取包视角不一致），必须报出来
-  echo "::warning::国内 DMG 版本 $new_ver 低于 cask 钉住的 $cur，已跳过（不降级）" >&2
+  echo "::warning::官方 DMG 版本 $new_ver 低于 cask 钉住的 $cur，已跳过（不降级）" >&2
   echo "upstream older than cask (cask=$cur, dmg=$new_ver)"
   exit 0
 fi
