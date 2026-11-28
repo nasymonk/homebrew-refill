@@ -1,16 +1,16 @@
 cask "qoder-ide" do
-  version "1.41.1"
+  version "1.42.1"
 
   # 旧 Qoder Desktop/IDE（1.2x 版本线，与全新 Qoder 0.1.x 是不同产品）；
   # 上游自 1.25.0 起改名 "Qoder IDE" 并更换发布通道：旧 latest dmg 直链已永久停更，
   # 新版本以带版本号 zip 发布于 qoder-ide OSS 桶；
   # 版本/sha256/app 名由 scripts/bump-qoder-ide.sh 依官方更新接口（center.qoder.sh）改写。
   on_arm do
-    sha256 "e51c52f5301e678bf417425729d34f432e56b5a55baf1bb6e4931b833883cafc"
+    sha256 "1bfe5f9e72bb180af5b4ba4a7adebd0c6400998505e7d3d1be1facb76a63182c"
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-arm64.zip"
   end
   on_intel do
-    sha256 "83ae7856efc2006eb9c1cefd3b74225632d6ef755acf2751a3718df2249e9ddb"
+    sha256 "0e25d32f79871785edebb84b4fc438b4c3925424ad73f9c7a15ddfed18944c51"
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-x64.zip"
   end
 
