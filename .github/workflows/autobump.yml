@@ -41,10 +41,6 @@ jobs:
         timeout-minutes: 25
         run: bash scripts/run-bump.sh qoder-ide bash scripts/bump-qoder-ide.sh Casks/qoder-ide.rb
 
-      - name: Bump workbuddy
-        timeout-minutes: 25
-        run: bash scripts/run-bump.sh workbuddy bash scripts/bump-workbuddy.sh Casks/workbuddy.rb
-
       - name: Bump buhocleaner
         timeout-minutes: 25
         run: bash scripts/run-bump.sh buhocleaner bash scripts/bump-buhocleaner.sh Casks/buhocleaner.rb
@@ -70,5 +66,5 @@ jobs:
       - name: Finish (summary + fail if any cask broke)
         if: always()
         env:
-          EXPECTED_CASKS: "qoder qoder-cn qoder-ide workbuddy buhocleaner deepseek-harness"
+          EXPECTED_CASKS: "qoder qoder-cn qoder-ide buhocleaner deepseek-harness"
         run: bash scripts/finish-bump.sh

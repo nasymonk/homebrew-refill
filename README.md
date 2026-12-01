@@ -30,13 +30,14 @@ brew uninstall --cask --zap <cask>  # 深度卸载,清除 Library 残留
 | `qoder` | Qoder(国际版) | arm64 / Intel | 官方更新接口 + OSS 校验 | [链接](https://qoder.com/) |
 | `qoder-cn` | Qoder(国内版) | arm64 / Intel | `static.qoder.com.cn` 的 `latest-mac.yml` | [链接](https://qoder.com.cn/) |
 | `qoder-ide` | Qoder IDE | arm64 / Intel | 官方更新接口 + OSS 校验 | [链接](https://qoder.com/) |
-| `workbuddy` | WorkBuddy | 仅 arm64 | CodeBuddy `/v2/update` 接口 | [链接](https://www.workbuddy.cn/) |
+
+> **WorkBuddy 已迁到官方 cask**:官方 `homebrew-cask` 已收录同一应用(同版本、同 bundle ID),`workbuddy` 不再由本 tap 维护。已装旧 cask 的机器先 `brew uninstall --cask workbuddy`,再 `brew install --cask workbuddy-cn`。
 
 ## 更新机制
 
-- **直链型**(`buhocleaner`、`deepseek-harness`、`qoder`、`qoder-cn`、`qoder-ide`、`workbuddy`):上游本身就是 zip 或可正常挂载的 DMG。CI 比对版本后改写 `version` / `sha256`,安装时直接从官方地址下载。由 `.github/workflows/autobump.yml` 在 `ubuntu-latest` 上每 15 分钟巡检。
+- **直链型**(`buhocleaner`、`deepseek-harness`、`qoder`、`qoder-cn`、`qoder-ide`):上游本身就是 zip 或可正常挂载的 DMG。CI 比对版本后改写 `version` / `sha256`,安装时直接从官方地址下载。由 `.github/workflows/autobump.yml` 在 `ubuntu-latest` 上每 15 分钟巡检。
 - **重打包镜像型**(`iqiyi`):官方 DMG 在 macOS 26/27 上无法被 Homebrew 直接安装(未签名镜像、只读卷清理 `.DS_Store`)。CI 在 runner 上直连官方取回 DMG,挂载读取 App Bundle 的 `CFBundleShortVersionString` 作为权威版本(页面文案会滞后),校验签名/公证后用 `ditto` 重打成 zip,SSH 上传到 ACS(`https://doc.rootfly.xyz/refill/<cask>/`),cask 指向该镜像——安装时 Homebrew 解 zip 走 `ditto`,不碰 `hdiutil`。因依赖 `hdiutil`/`ditto`/`codesign`,由 `.github/workflows/autobump-iqiyi.yml` 在 `macos-latest` 上每小时巡检。厂商曾对同一固定 URL 按地域分发不同构建(2026-10 实测),2026-11-27 三视角实测已统一为同一构建;若地域分发恢复,需改回经 ACS 取包。
-- **架构范围**:`workbuddy` 只收录 arm64(加 `depends_on arch: :arm64`,Intel 拒绝安装),其 bump 脚本仅下载 arm64 包计算摘要;其余多架构 cask 仍由各自的 `on_arm` / `on_intel` 块维护。所有上游接口与安装包均由 GitHub runner 直连官方获取,不依赖 ACS 中转。
+- **架构范围**:`deepseek-harness` 只收录 arm64(加 `depends_on arch: :arm64`,Intel 拒绝安装);其余多架构 cask 仍由各自的 `on_arm` / `on_intel` 块维护。所有上游接口与安装包均由 GitHub runner 直连官方获取,不依赖 ACS 中转。
 
 两个 workflow 共用 `concurrency: refill-autobump`,不会同时 push。
 
