@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# 汇总 run-bump.sh 记录的各 cask 结果：写入 GitHub step summary，
-# 任一 cask 失败则以非零退出，让本次 autobump 显示为红。
+# 汇总 run-bump.sh 记录的各 cask 结果并写入 GitHub Step Summary；
+# 若任一预期 cask 缺失或失败，以非零退出码结束，使本次 autobump 清晰标红。
 set -uo pipefail
 
-# 预期巡检的 cask 列表：某个 bump step 超时/被杀时 run-bump.sh 来不及写结果，
-# 这里把缺失项补记为 FAIL，避免「无结果 = 悄悄跳过」。
-# 拆分 runner 后由各 workflow 通过 EXPECTED_CASKS 传入自己的清单。
-EXPECTED="${EXPECTED_CASKS:-iqiyi qoder qoder-cn qoder-ide buhocleaner deepseek-harness}"
+EXPECTED="${EXPECTED_CASKS:-buhocleaner iqiyi qoder-cn qoder-ide}"
 
 summary="${BUMP_SUMMARY:-${RUNNER_TEMP:-/tmp}/bump-summary.md}"
 out="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
@@ -14,23 +11,23 @@ out="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 touch "$summary"
 for name in $EXPECTED; do
   grep -qE "^\| $name \|" "$summary" || \
-    printf '| %s | FAIL | 无结果(step 超时或被跳过) |\n' "$name" >> "$summary"
+    printf '| %s | FAIL | 无结果（step 超时或被跳过） |\n' "$name" >> "$summary"
 done
 
 {
-  echo "## autobump 结果"
+  echo "## Autobump 巡检结果"
   echo
-  echo "| cask | 结果 | 详情 |"
-  echo "|---|---|---|"
+  echo "| Cask | 状态 | 详情 |"
+  echo "| :--- | :---: | :--- |"
   if [ -s "$summary" ]; then
     cat "$summary"
   else
-    echo "| (无) | FAIL | 没有任何 bump 记录，检查 workflow 步骤 |"
+    echo "| (无) | FAIL | 没有任何 bump 记录，请检查 workflow 步骤 |"
   fi
 } >> "$out"
 
 if [ ! -s "$summary" ] || grep -qE '\| FAIL' "$summary"; then
-  echo "存在失败的 cask bump，详见 Job summary" >&2
+  echo "存在失败的 cask bump，详见 Job Summary" >&2
   exit 1
 fi
 

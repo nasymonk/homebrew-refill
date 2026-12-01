@@ -1,13 +1,8 @@
 cask "buhocleaner" do
   version "1.17.1"
-  # 故意偏离 `brew audit` 的 "unversioned URL 应用 sha256 :no_check"：
-  # 厂商原地覆写同一个 .dmg，no_check 等于放弃安装时的完整性校验。
-  # 这里改为由 scripts/bump-buhocleaner.sh 每次发布重算并钉住 sha，
-  # 代价是厂商覆写到我们 bump 之间存在窗口期，此时安装会校验失败而非装入未校验内容。
   sha256 "3d1739e7c35a0543f1153156d9dbd5e0052dd631fd00e0834dbeb40baa48078a"
 
-  # appcast 的 enclosure 是不带版本号的固定地址 (buhocleaner.dmg)，厂商原地覆写。
-  # 版本/链接/sha 由 scripts/bump-buhocleaner.sh 解析 Sparkle appcast 改写。
+  # 下载地址带构建号且由 Sparkle appcast 驱动，由 scripts/bump-buhocleaner.sh 自动同步 version / url / sha256
   url "https://pub-assets1.drbuho.com/buhocleaner/releases/buhocleaner_b272.dmg"
   name "BuhoCleaner"
   desc "Mac cleaner and optimizer"
@@ -15,8 +10,7 @@ cask "buhocleaner" do
 
   livecheck do
     url "https://www.drbuho.com/buho-public-files/buhocleaner/appcast.xml"
-    # 默认 :sparkle 会返回 "1.17.0,268"（短版本,构建号）与 version stanza 不符；
-    # cask 只跟短版本号，构建号仅供 bump 脚本挑选 item。
+    # 默认 :sparkle 会返回 "短版本,构建号"；cask 仅跟踪短版本号
     strategy :sparkle do |items|
       items.map(&:short_version)
     end
@@ -24,7 +18,8 @@ cask "buhocleaner" do
 
   app "BuhoCleaner.app"
 
-  # 2026-09-01 实测补充 StatusBarMenu 偏好；App Support/SavedState 未生成但按惯例保留
+  uninstall quit: "com.drbuho.BuhoCleaner"
+
   zap trash: [
     "~/Library/Application Support/com.drbuho.BuhoCleaner",
     "~/Library/Caches/com.drbuho.BuhoCleaner",

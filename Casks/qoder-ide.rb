@@ -1,16 +1,15 @@
 cask "qoder-ide" do
   version "1.42.1"
 
-  # 旧 Qoder Desktop/IDE（1.2x 版本线，与全新 Qoder 0.1.x 是不同产品）；
-  # 上游自 1.25.0 起改名 "Qoder IDE" 并更换发布通道：旧 latest dmg 直链已永久停更，
-  # 新版本以带版本号 zip 发布于 qoder-ide OSS 桶；
-  # 版本/sha256/app 名由 scripts/bump-qoder-ide.sh 依官方更新接口（center.qoder.sh）改写。
+  # Qoder IDE（1.x 版本线，区别于全新 Qoder 0.x 平台），由 scripts/bump-qoder-ide.sh 同步版本与校验值
   on_arm do
     sha256 "1bfe5f9e72bb180af5b4ba4a7adebd0c6400998505e7d3d1be1facb76a63182c"
+
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-arm64.zip"
   end
   on_intel do
     sha256 "0e25d32f79871785edebb84b4fc438b4c3925424ad73f9c7a15ddfed18944c51"
+
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-x64.zip"
   end
 
@@ -23,14 +22,12 @@ cask "qoder-ide" do
     regex(/"name":"(\d+(?:\.\d+)+)"/i)
   end
 
-  # Qoder 为 VS Code fork，内置自更新；安装后若实际未发现自更新机制则移除本行
   auto_updates true
 
   app "Qoder IDE.app"
 
-  # zap 路径 2026-09-01 依卸载 1.x（bundle ID com.qoder.ide）时的实测残留：
-  # 数据目录为 Application Support/Qoder；自更新走 Squirrel，留下 ShipIt 缓存与 ByHost plist
-  # （LaunchAgents/com.qoder.ide.ShipIt.plist 在卸载时刻未捕获，可能随版本变化）。
+  uninstall quit: "com.qoder.ide"
+
   zap trash: [
     "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.qoder.ide.sfl*",
     "~/Library/Application Support/Qoder",

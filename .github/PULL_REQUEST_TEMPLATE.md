@@ -1,27 +1,29 @@
 ### 变更类型
 
 - [ ] 📦 新增软件收录（新 Cask）
-- [ ] 🔧 修复 / 升级已有软件
-- [ ] ⚡ 优化 CI 自动化更新脚本
-- [ ] 📝 文档或说明更新
+- [ ] 🔧 修复 / 更新已有软件
+- [ ] ⚡ 优化 CI 或自动更新脚本
+- [ ] 📝 文档或规范更新
 
 ---
 
-### 软件基本信息
+### 变更摘要
 
-- **软件名称**：
+<!-- 简要描述本次 PR 的目的与涉及的 Cask / 脚本 -->
+
+- **软件 / Cask 名称**：
 - **官方网站**：
-- **下载地址**：
+- **上游版本源**：
 - **当前版本**：
 
 ---
 
-### 本地测试与验证
+### 本地验证清单
 
-提交 PR 前请在本地完成以下测试并勾选：
-- [ ] 已在本地运行 `brew install --cask ./Casks/<软件名>.rb` 验证安装成功
-- [ ] 已验证应用安装后能正常打开并运行
-- [ ] 已测试 `brew uninstall --cask ./Casks/<软件名>.rb`（含 `--zap` 参数）能正常卸载与清理配置
-- [ ] 如包含自动更新脚本，已在本地执行 `bash scripts/bump-<软件名>.sh` 测试成功
-- [ ] 已在 `.github/workflows/autobump.yml` 与 `README.md` 中添加对应配置及软件说明
+提交 PR 前请在本地完成以下检查并勾选：
 
+- [ ] 已运行 `bash scripts/check-consistency.sh`（语法、ShellCheck 与清单一致性全部通过）
+- [ ] 已在本地运行 `brew install --cask ./Casks/<name>.rb` 验证安装并可正常启动
+- [ ] 已测试 `brew uninstall --cask --zap <name>` 验证卸载与残留清理路径完整
+- [ ] 如涉及自动更新脚本，已在本地执行 `bash scripts/bump-<name>.sh` 验证通过
+- [ ] 已同步更新 `.github/workflows/autobump*.yml` 与 `README.md`

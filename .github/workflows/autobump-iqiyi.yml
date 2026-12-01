@@ -1,35 +1,38 @@
-name: autobump-iqiyi
+name: Autobump iQIYI
 
 on:
   schedule:
-    - cron: "17 * * * *"   # 每小时 :17 (UTC)；macOS runner 排队较久，实际每天约 4~6 次
+    - cron: "17 * * * *"   # 每小时 :17 (UTC)；macOS runner 排队后实际每天约 4~6 次
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# 与 autobump 共用同一 concurrency group，避免两个 workflow 同时 push 冲突。
+# 与 autobump 共用并发组，避免同时 push 产生冲突
 concurrency:
   group: refill-autobump
   cancel-in-progress: false
 
 jobs:
   bump:
-    # iqiyi 重打包依赖 hdiutil / ditto / codesign，必须用 macOS runner。
+    # iqiyi 重打包依赖 hdiutil / ditto / codesign / spctl，需运行在 macOS runner
     runs-on: macos-latest
     env:
-      # bump-iqiyi.sh 通过该 SSH 别名把重打的 zip 上传到 ACS
       ACS_HOST: acs-host
     steps:
       - uses: actions/checkout@v4
 
-      # 配置到 ACS 的免密 SSH（仅重打包型 cask 需要）。
-      # 私钥放在仓库 Secret ACS_SSH_KEY，绝不入库；公钥需提前加入 ACS 的 authorized_keys。
       - name: Configure SSH to ACS
+        id: ssh
         env:
           ACS_SSH_KEY: ${{ secrets.ACS_SSH_KEY }}
         run: |
-          if [ -z "$ACS_SSH_KEY" ]; then echo "ACS_SSH_KEY 未配置，重打包型 cask 将跳过"; exit 0; fi
+          if [ -z "$ACS_SSH_KEY" ]; then
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "ACS_SSH_KEY 未配置，跳过重打包型 cask 巡检"
+            exit 0
+          fi
+          echo "has_key=true" >> "$GITHUB_OUTPUT"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$ACS_SSH_KEY" > ~/.ssh/id_ed25519_ci
           chmod 600 ~/.ssh/id_ed25519_ci
@@ -44,8 +47,8 @@ jobs:
           chmod 600 ~/.ssh/config
           ssh acs-host 'echo "ACS SSH 连通: $(hostname)"'
 
-      # NO_COMMIT=1：重打包型由下方统一步骤提交。
       - name: Bump iqiyi
+        if: steps.ssh.outputs.has_key == 'true'
         timeout-minutes: 25
         env:
           NO_COMMIT: "1"
@@ -53,20 +56,22 @@ jobs:
         run: bash scripts/run-bump.sh iqiyi bash scripts/bump-iqiyi.sh Casks/iqiyi.rb
 
       - name: Commit & push if changed
-        if: always()
+        if: always() && steps.ssh.outputs.has_key == 'true'
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
+          if [ -n "$(git status --porcelain -- Casks/iqiyi.rb)" ]; then
+            ver=$(sed -nE 's/^  version "([^"]+)"/\1/p' Casks/iqiyi.rb | head -1)
             git config user.name  "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -am "autobump iqiyi to latest"
-            git pull --rebase || true
+            git add Casks/iqiyi.rb
+            git commit -m "chore(autobump): update iqiyi to ${ver:-latest}"
+            git pull --rebase --autostash
             git push
           else
             echo "no changes to commit"
           fi
 
       - name: Finish (summary + fail if any cask broke)
-        if: always()
+        if: always() && steps.ssh.outputs.has_key == 'true'
         env:
           EXPECTED_CASKS: "iqiyi"
         run: bash scripts/finish-bump.sh

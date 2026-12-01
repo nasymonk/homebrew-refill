@@ -1,10 +1,7 @@
 cask "qoder-cn" do
   version "0.5.21"
 
-  # Qoder CN 全新形态（与 "Qoder CN IDE" 1.2x 线是不同产品）。
-  # 版本/sha256 由 scripts/bump-qoder-cn.sh 改写。
-  # static.qoder.com.cn 为发布源（其 latest-mac.yml 自指向本域名），
-  # qoder-app.oss-cn-beijing 仅为镜像桶，故不作下载与 livecheck 依据。
+  # Qoder 国内版（static.qoder.com.cn 为官方发布源，版本与 sha256 由 scripts/bump-qoder-cn.sh 自动同步）
   on_arm do
     sha256 "dde2f66eff2c1d45a114aba0dc6e26fb49134a7b13f0bf53f12c30b2fdcf1a8b"
 
@@ -17,7 +14,7 @@ cask "qoder-cn" do
   end
 
   name "Qoder CN"
-  desc "Agentic platform from Alibaba (China edition)"
+  desc "Agentic coding platform from Alibaba (China edition)"
   homepage "https://qoder.com.cn/"
 
   livecheck do
@@ -27,17 +24,14 @@ cask "qoder-cn" do
     end
   end
 
-  # 内置自更新
   auto_updates true
-  # 安装包 Info.plist 声明 LSMinimumSystemVersion 为 Monterey，故显式写下限（brew audit 要求）
   depends_on macos: :monterey
 
   app "Qoder CN.app"
 
-  # zap 路径 2026-09-01 依本机实跑并清理时的实测结果：
-  # 数据目录为 Application Support/com.qodercn.app.stable；安装器壳会留下 com.qodercn.installer.plist；
-  # app 本体还会创建 ~/.qoder-cn、~/.qmind/.qoder-cn、~/Documents/QoderCN（用户数据，惯例不 zap）。
-  # Caches/SavedState 实测未生成，保留以兼容未来版本。
+  uninstall quit: "com.qodercn.app"
+
+  # ~/.qoder-cn、~/.qmind/.qoder-cn、~/Documents/QoderCN 属用户工作数据，按惯例不纳入 zap
   zap trash: [
     "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.qodercn.app.sfl*",
     "~/Library/Application Support/com.qodercn.app.stable",
