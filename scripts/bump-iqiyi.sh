@@ -5,14 +5,13 @@
 #  1) 官方固定 URL（iQIYIMedia_271.dmg）原地覆写且页面版本文案常滞后，
 #     以挂载后 App Bundle 的 CFBundleShortVersionString 为权威版本。
 #  2) 新版 macOS 上 Homebrew 挂载该只读 DMG 会因清理 .DS_Store 失败，
-#     因此挂载提取 .app、验证签名公证后用 ditto 重打成 zip 上传镜像站。
-#  3) 必须在 macOS 环境运行（依赖 hdiutil / ditto / codesign / spctl）。
+#     因此挂载提取 .app、验证签名公证后用 ditto 重打成 zip 发布至 GitHub Releases。
+#  3) 必须在 macOS 环境运行（依赖 hdiutil / ditto / codesign / spctl / gh）。
 #
 # 用法: scripts/bump-iqiyi.sh [Casks/iqiyi.rb]
 # 环境变量:
-#   ACS_HOST  SSH 主机别名（默认 acs）
-#   ACS_DIR   镜像存放目录（默认 /srv/refill/iqiyi）
-#   KEEP      远端保留的历史 zip 数量（默认 2）
+#   GH_REPO   目标 GitHub 仓库（默认 nasymonk/homebrew-refill）
+#   KEEP      远端保留的历史 iqiyi Release 数量（默认 2）
 #   NO_COMMIT 设为 1 时跳过本地 git commit/push（CI 中由 workflow 统一提交）
 set -euo pipefail
 
@@ -21,8 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib.sh"
 
 CASK="${1:-Casks/iqiyi.rb}"
-ACS_HOST="${ACS_HOST:-acs}"
-ACS_DIR="${ACS_DIR:-/srv/refill/iqiyi}"
+GH_REPO="${GH_REPO:-nasymonk/homebrew-refill}"
 KEEP="${KEEP:-2}"
 PAGE="https://app.iqiyi.com/mac/player/index.html"
 FALLBACK_DMG="https://static-d.iqiyi.com/ext/common/iQIYIMedia_271.dmg"
@@ -31,6 +29,7 @@ mnt=""
 dev=""
 
 [ -f "$CASK" ] || { echo "cask not found: $CASK（请在 tap 根目录运行）" >&2; exit 1; }
+command -v gh >/dev/null 2>&1 || { echo "gh CLI 未安装，无法发布 GitHub Release" >&2; exit 1; }
 tmp=$(mktemp -d)
 
 # 无交互挂载 DMG：优先常规 hdiutil，失败时回退至 -nomount + mount_hfs/mount_apfs
@@ -96,8 +95,11 @@ new_ver=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app_p
 
 cmp=$(version_compare "$new_ver" "$cur")
 if [ "$cmp" -eq 0 ]; then
-  echo "already up-to-date (cask=$cur, dmg=$new_ver)"
-  exit 0
+  if curl -fsIL --retry 2 "https://github.com/$GH_REPO/releases/download/iqiyi-v$cur/iQIYI_$cur.zip" >/dev/null 2>&1; then
+    echo "already up-to-date (cask=$cur, dmg=$new_ver)"
+    exit 0
+  fi
+  echo "current version $cur missing GitHub Release asset, publishing..."
 fi
 if [ "$cmp" -lt 0 ]; then
   echo "::warning::官方 DMG 版本 $new_ver 低于当前 cask 版本 $cur，已跳过（不降级）" >&2
@@ -128,31 +130,29 @@ codesign --verify --deep --strict "$tmp/verify/$APP_NAME"
 sha=$(sha256_file "$tmp/$zip_name")
 echo "zip sha256=$sha"
 
-# --- 5. 上传镜像并核对远端摘要，仅保留最近 KEEP 个历史版本 ---
-ssh "$ACS_HOST" bash -s -- "$ACS_DIR" <<'EOF'
-set -euo pipefail
-mkdir -p -- "$1"
-EOF
-scp -q "$tmp/$zip_name" "$ACS_HOST:$ACS_DIR/$zip_name"
-remote_sha=$(ssh "$ACS_HOST" bash -s -- "$ACS_DIR" "$zip_name" <<'EOF'
-set -euo pipefail
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$1/$2" | awk '{print $1}'
+# --- 5. 发布至 GitHub Releases 并滚动保留最近 KEEP 个历史版本 ---
+tag="iqiyi-v$new_ver"
+if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+  gh release upload "$tag" "$tmp/$zip_name" --repo "$GH_REPO" --clobber
 else
-  shasum -a 256 "$1/$2" | awk '{print $1}'
+  gh release create "$tag" "$tmp/$zip_name" \
+    --repo "$GH_REPO" \
+    --title "iQIYI $new_ver" \
+    --notes "Repackaged iQIYI macOS app bundle (sha256: $sha)."
 fi
-EOF
-)
-if [ "$remote_sha" != "$sha" ]; then
-  echo "远端 sha 不一致（local=$sha remote=$remote_sha），已中止" >&2
-  exit 1
-fi
-echo "uploaded: $ACS_HOST:$ACS_DIR/$zip_name"
-ssh "$ACS_HOST" bash -s -- "$ACS_DIR" "$KEEP" <<'EOF'
-set -euo pipefail
-cd -- "$1"
-ls -1t iQIYI_*.zip 2>/dev/null | tail -n "+$(( $2 + 1 ))" | xargs -r rm -f --
-EOF
+
+# 回验公开下载地址 HTTP 200
+release_url="https://github.com/$GH_REPO/releases/download/$tag/$zip_name"
+curl -fsIL --retry 3 --retry-delay 3 "$release_url" >/dev/null
+echo "published: $release_url"
+
+# 仅保留最近 KEEP 个 iqiyi-v* Release（删除旧 Release 及对应 tag）
+old_tags=$(gh release list --repo "$GH_REPO" --limit 50 --json tagName,createdAt \
+  -q '[.[] | select(.tagName | startswith("iqiyi-v"))] | sort_by(.createdAt) | reverse | .['"$KEEP"':] | .[].tagName' || true)
+for old_tag in $old_tags; do
+  [ -n "$old_tag" ] || continue
+  gh release delete "$old_tag" --repo "$GH_REPO" --cleanup-tag --yes || true
+done
 
 # --- 6. 更新 Cask ---
 cask_set_field "$CASK" version "$new_ver"

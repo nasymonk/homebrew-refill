@@ -17,46 +17,19 @@ jobs:
   bump:
     # iqiyi 重打包依赖 hdiutil / ditto / codesign / spctl，需运行在 macOS runner
     runs-on: macos-latest
-    env:
-      ACS_HOST: acs-host
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure SSH to ACS
-        id: ssh
-        env:
-          ACS_SSH_KEY: ${{ secrets.ACS_SSH_KEY }}
-        run: |
-          if [ -z "$ACS_SSH_KEY" ]; then
-            echo "has_key=false" >> "$GITHUB_OUTPUT"
-            echo "ACS_SSH_KEY 未配置，跳过重打包型 cask 巡检"
-            exit 0
-          fi
-          echo "has_key=true" >> "$GITHUB_OUTPUT"
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "$ACS_SSH_KEY" > ~/.ssh/id_ed25519_ci
-          chmod 600 ~/.ssh/id_ed25519_ci
-          ssh-keyscan -H -t ed25519,rsa 8.130.151.172 >> ~/.ssh/known_hosts 2>/dev/null
-          cat > ~/.ssh/config <<'EOF'
-          Host acs-host
-            HostName 8.130.151.172
-            User root
-            IdentityFile ~/.ssh/id_ed25519_ci
-            IdentitiesOnly yes
-          EOF
-          chmod 600 ~/.ssh/config
-          ssh acs-host 'echo "ACS SSH 连通: $(hostname)"'
-
       - name: Bump iqiyi
-        if: steps.ssh.outputs.has_key == 'true'
         timeout-minutes: 25
         env:
           NO_COMMIT: "1"
-          ACS_DIR: /srv/refill/iqiyi
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: bash scripts/run-bump.sh iqiyi bash scripts/bump-iqiyi.sh Casks/iqiyi.rb
 
       - name: Commit & push if changed
-        if: always() && steps.ssh.outputs.has_key == 'true'
+        if: always()
         run: |
           if [ -n "$(git status --porcelain -- Casks/iqiyi.rb)" ]; then
             ver=$(sed -nE 's/^  version "([^"]+)"/\1/p' Casks/iqiyi.rb | head -1)
@@ -71,7 +44,7 @@ jobs:
           fi
 
       - name: Finish (summary + fail if any cask broke)
-        if: always() && steps.ssh.outputs.has_key == 'true'
+        if: always()
         env:
           EXPECTED_CASKS: "iqiyi"
         run: bash scripts/finish-bump.sh

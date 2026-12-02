@@ -74,7 +74,7 @@ brew uninstall --cask --zap <cask>
 - **直链巡检流水线**（[`.github/workflows/autobump.yml`](.github/workflows/autobump.yml)）
   运行在 `ubuntu-latest`，每 15 分钟直连官方更新源检测版本变化，下载安装包复核 SHA-256 摘要后自动更新 Cask 定义。用户安装时直接从官方地址下载。
 - **重打包镜像流水线**（[`.github/workflows/autobump-iqiyi.yml`](.github/workflows/autobump-iqiyi.yml)）
-  运行在 `macos-latest`，针对 `iqiyi` 等无法在 macOS 上直接通过 Homebrew 安装的 DMG：直连官方拉取安装包 → 读取 App Bundle 的 `CFBundleShortVersionString` 作为权威版本 → 执行 `codesign --verify --deep --strict` 与 `spctl` 公证校验 → 使用 `ditto` 重打为无 `.DS_Store` 的 ZIP 并回验签名 → 上传镜像站并仅保留最近 2 个历史版本。
+  运行在 `macos-latest`，针对 `iqiyi` 等无法在 macOS 上直接通过 Homebrew 安装的 DMG：直连官方拉取安装包 → 读取 App Bundle 的 `CFBundleShortVersionString` 作为权威版本 → 执行 `codesign --verify --deep --strict` 与 `spctl` 公证校验 → 使用 `ditto` 重打为无 `.DS_Store` 的 ZIP 并回验签名 → 发布至本仓 GitHub Releases 并仅保留最近 2 个历史版本。
 - **故障隔离与可见性**
   两个工作流共用 `concurrency: refill-autobump` 防止并发推送冲突；单个 Cask 通过 [`scripts/run-bump.sh`](scripts/run-bump.sh) 隔离执行，互不阻塞，最终由 [`scripts/finish-bump.sh`](scripts/finish-bump.sh) 生成 Job Summary 并在出现异常时标红告警。
 - **持续质检**（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）
