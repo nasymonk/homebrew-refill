@@ -141,9 +141,9 @@ else
     --notes "Repackaged iQIYI macOS app bundle (sha256: $sha)."
 fi
 
-# 回验公开下载地址 HTTP 200
+# 回验公开下载地址 HTTP 200（GitHub CDN 刚发布偶发连接重置，需加 --retry-all-errors）
 release_url="https://github.com/$GH_REPO/releases/download/$tag/$zip_name"
-curl -fsIL --retry 3 --retry-delay 3 "$release_url" >/dev/null
+curl -fsIL --retry 5 --retry-delay 5 --retry-all-errors "$release_url" >/dev/null
 echo "published: $release_url"
 
 # 仅保留最近 KEEP 个 iqiyi-v* Release（删除旧 Release 及对应 tag）
