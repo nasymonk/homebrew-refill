@@ -1,14 +1,14 @@
 cask "qoder-cn" do
-  version "0.6.1"
+  version "0.6.2"
 
   # Qoder 国内版（static.qoder.com.cn 为官方发布源，版本与 sha256 由 scripts/bump-qoder-cn.sh 自动同步）
   on_arm do
-    sha256 "4244ed41aa774a345dd386f63589d9fd7889e8252d2ed09c360a5914edb72dc1"
+    sha256 "2550b4601ae37ff9882d2c61d575554e399f8d5252a91af0d15135351eda1782"
 
     url "https://static.qoder.com.cn/qoder-app/releases/#{version}/Qoder-CN-mac-arm64.zip"
   end
   on_intel do
-    sha256 "f0984a0e99ac5ee487e2c3bf6697650f86b7ce8a7fca3aa1a6f490792da66f34"
+    sha256 "2e25747bec6d0be3b6604f3efd45a7e97f38d8ff6152a7034804f5eaa0998f5c"
 
     url "https://static.qoder.com.cn/qoder-app/releases/#{version}/Qoder-CN-mac-x64.zip"
   end
