@@ -3,7 +3,7 @@
 # 若任一预期 cask 缺失或失败，以非零退出码结束，使本次 autobump 清晰标红。
 set -uo pipefail
 
-EXPECTED="${EXPECTED_CASKS:-buhocleaner iqiyi minimax-app qoder-cn qoder-ide}"
+EXPECTED="${EXPECTED_CASKS:-buhocleaner iqiyi minimax minimax-cn qoder-cn qoder-ide}"
 
 summary="${BUMP_SUMMARY:-${RUNNER_TEMP:-/tmp}/bump-summary.md}"
 out="${GITHUB_STEP_SUMMARY:-/dev/stdout}"

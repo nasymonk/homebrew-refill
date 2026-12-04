@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# 检测并更新 minimax-app cask（MiniMax Code 桌面端，数据源：file.cdn.minimax.io 的 latest-mac.yml）。
-# 官方只发布 arm64 桌面端（Intel 版仅有 DMG 之外的 x64 构建，本仓按需只收录 Apple 芯片版本）。
+# 检测并更新 minimax cask（MiniMax Code 国际版，数据源：file.cdn.minimax.io 的 latest-mac.yml）。
+# 国内版为独立构建（不同 CDN / bundle id），由 scripts/bump-minimax-cn.sh 复用本脚本、换 CDN 执行。
+# 官方只发布 arm64 桌面端，故本仓按需只收录 Apple 芯片版本。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
 source "$SCRIPT_DIR/lib.sh"
 
-CASK="${1:-Casks/minimax-app.rb}"
-BASE_URL="https://file.cdn.minimax.io/public/minimax-agent-prod/release"
+CASK="${1:-Casks/minimax.rb}"
+# 国际版走 file.cdn.minimax.io，国内版由 bump-minimax-cn.sh 覆盖为 filecdn.minimax.chat
+BASE_URL="${MINIMAX_CDN:-https://file.cdn.minimax.io}/public/minimax-agent-prod/release"
 YML_URL="$BASE_URL/latest-mac.yml"
 
 # --- 1. 获取并解析 latest-mac.yml ---
