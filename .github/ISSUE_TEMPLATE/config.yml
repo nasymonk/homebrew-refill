@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: 📋 查看已收录软件列表
-    url: https://github.com/nasymonk/homebrew-refill#已收录软件
+    url: https://github.com/nasymonk/homebrew-refill#casks
     about: 提交申请前，建议先确认软件是否已被收录或已迁移至官方源
   - name: 💡 参与贡献指南
     url: https://github.com/nasymonk/homebrew-refill/blob/main/CONTRIBUTING.md
