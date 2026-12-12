@@ -22,7 +22,7 @@ body:
     id: cask-name
     attributes:
       label: Cask 名称
-      placeholder: 例如：buhocleaner、iqiyi、qoder-cn、qoder-ide
+      placeholder: 例如：buhocleaner、iqiyi、minimax、qoder-ide
     validations:
       required: true
 

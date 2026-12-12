@@ -31,10 +31,6 @@ jobs:
         timeout-minutes: 25
         run: bash scripts/run-bump.sh minimax-cn bash scripts/bump-minimax-cn.sh Casks/minimax-cn.rb
 
-      - name: Bump qoder-cn
-        timeout-minutes: 25
-        run: bash scripts/run-bump.sh qoder-cn bash scripts/bump-qoder-cn.sh Casks/qoder-cn.rb
-
       - name: Bump qoder-ide
         timeout-minutes: 25
         run: bash scripts/run-bump.sh qoder-ide bash scripts/bump-qoder-ide.sh Casks/qoder-ide.rb
@@ -57,5 +53,5 @@ jobs:
       - name: Finish (summary + fail if any cask broke)
         if: always()
         env:
-          EXPECTED_CASKS: "buhocleaner minimax minimax-cn qoder-cn qoder-ide"
+          EXPECTED_CASKS: "buhocleaner minimax minimax-cn qoder-ide"
         run: bash scripts/finish-bump.sh
