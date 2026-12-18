@@ -1,14 +1,14 @@
 cask "qoder-ide" do
-  version "1.45.0"
+  version "1.44.1"
 
   # Qoder IDE（1.x 版本线，区别于全新 Qoder 0.x 平台），由 scripts/bump-qoder-ide.sh 同步版本与校验值
   on_arm do
-    sha256 "357a7b2536a24bb68ffd50ac12e8a2182fc33698d791f1aff0d71988e15578d8"
+    sha256 "2a6ae4c1e797b2dc9eaea1dc80905b1fb430245edcf850c9a68b915e79a79bc0"
 
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-arm64.zip"
   end
   on_intel do
-    sha256 "66a288116b8616d4eafeeca07c5a701d183efa226e1e10e07aba80b3c703acc3"
+    sha256 "164b6fc4fa80ee2e9a4aee047299a290a3da20615c0377fdb528cb171d5d5c7f"
 
     url "https://qoder-ide.oss-accelerate.aliyuncs.com/release/#{version}/Qoder-darwin-x64.zip"
   end
