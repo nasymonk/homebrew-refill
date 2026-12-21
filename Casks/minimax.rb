@@ -1,9 +1,9 @@
 cask "minimax" do
-  version "3.1.27"
+  version "3.1.28"
 
   # MiniMax Code 国际版（官方仅发布 arm64 构建），版本与 sha256 由 scripts/bump-minimax.sh 自动同步
   # 国内版为独立构建，见 cask "minimax-cn"
-  sha256 "b6561f2d23b8d9e5718cdc8dd1bb309c0c8a244d71324e015d53bd26c6bc23e8"
+  sha256 "135c89bdfba805c5afd851264128e5b2ea7ca6eb999642c32477798f9e87eb9e"
 
   url "https://file.cdn.minimax.io/public/minimax-agent-prod/release/MiniMax%20Code-#{version}-arm64.dmg"
   name "MiniMax Code"
