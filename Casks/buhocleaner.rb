@@ -1,9 +1,9 @@
 cask "buhocleaner" do
-  version "1.17.1"
-  sha256 "3d1739e7c35a0543f1153156d9dbd5e0052dd631fd00e0834dbeb40baa48078a"
+  version "1.19.3"
+  sha256 "3d7f28b570985bfa246c0d6b24bd2b732dcb016546706ceecc6fa6ae99f9701e"
 
   # 下载地址带构建号且由 Sparkle appcast 驱动，由 scripts/bump-buhocleaner.sh 自动同步 version / url / sha256
-  url "https://pub-assets1.drbuho.com/buhocleaner/releases/buhocleaner_b272.dmg"
+  url "https://pub-assets1.drbuho.com/buhocleaner/releases/buhocleaner.dmg"
   name "BuhoCleaner"
   desc "Mac cleaner and optimizer"
   homepage "https://www.drbuho.com/buhocleaner"
