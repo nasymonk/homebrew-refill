@@ -27,6 +27,7 @@ brew install --cask <cask>
 | `minimax` | [MiniMax Code](https://code.minimax.io/) | arm64 | 桌面端 AI 编程与办公助手（国际版，官方仅发布 Apple 芯片版） |
 | `minimax-cn` | [MiniMax Code CN](https://code.minimax.cn/) | arm64 | 同上国内版，独立构建（bundle id 与数据目录均不同），可并存 |
 | `qoder-ide` | [Qoder IDE](https://qoder.com/) | arm64 / Intel | Qoder IDE 1.x 版本线 |
+| `zed-i18n` | [Zed i18n](https://github.com/LI-NA/zed-i18n) | arm64 / Intel | Zed 编辑器社区汉化版（14 语言单包，可切换界面语言） |
 
 ## 常用命令
 
@@ -49,7 +50,7 @@ brew uninstall --cask --zap <cask>    # 深度卸载并清理残留
 <details>
 <summary><strong>自动化巡检与安全校验</strong></summary>
 
-- **直链型**（`buhocleaner`、`minimax`、`minimax-cn`、`qoder-ide`）：[`autobump.yml`](.github/workflows/autobump.yml) 在 `ubuntu-latest` 每 15 分钟直连官方源校验版本与 SHA-256，安装时直接走官方直链。
+- **直链型**（`buhocleaner`、`minimax`、`minimax-cn`、`qoder-ide`、`zed-i18n`）：[`autobump.yml`](.github/workflows/autobump.yml) 在 `ubuntu-latest` 每 15 分钟直连官方源校验版本与 SHA-256，安装时直接走官方直链。
 - **重打包型**（`iqiyi`）：[`autobump-iqiyi.yml`](.github/workflows/autobump-iqiyi.yml) 在 `macos-latest` 拉取官方 DMG，读取 `CFBundleShortVersionString` 并通过 `codesign` / `spctl` 校验后重打为 ZIP 托管镜像。
 - **持续质检**：[`ci.yml`](.github/workflows/ci.yml) 在每次 Push / PR 运行 [`scripts/check-consistency.sh`](scripts/check-consistency.sh)，校验 Ruby/Bash 语法、ShellCheck 与清单一致性。
 
