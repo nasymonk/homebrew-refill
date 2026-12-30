@@ -1,6 +1,6 @@
 cask "buhocleaner" do
-  version "1.19.3"
-  sha256 "3d7f28b570985bfa246c0d6b24bd2b732dcb016546706ceecc6fa6ae99f9701e"
+  version "1.19.4"
+  sha256 "65532a918bf599fe6c524fe30ab5b3f441bb44ee77ec78aeb3e9a4b4fda02c09"
 
   # 下载地址带构建号且由 Sparkle appcast 驱动，由 scripts/bump-buhocleaner.sh 自动同步 version / url / sha256
   url "https://pub-assets1.drbuho.com/buhocleaner/releases/buhocleaner.dmg"
