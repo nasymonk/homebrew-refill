@@ -70,17 +70,42 @@ fi
 
 cur_ver=$(cask_get_field "$CASK" version)
 cur_url=$(cask_get_field "$CASK" url)
+cur_sha=$(cask_get_field "$CASK" sha256)
 
 if [ "$cur_ver" = "$new_ver" ] && [ "$cur_url" = "$new_url" ]; then
-  echo "already up-to-date ($cur_ver)"
-  exit 0
+  # 上游会在版本号不变时覆盖同一文件；通过 Last-Modified 与 cask 提交时间比较，
+  # 平时只发 HEAD 请求，发现文件更新后再下载并刷新校验值。
+  last_modified=$(curl -fsSI --retry 2 --max-time 30 -H 'Cache-Control: no-cache' "$new_url" \
+    | awk 'tolower($1) == "last-modified:" {sub(/\r$/, ""); sub(/^[^:]*:[[:space:]]*/, ""); print; exit}' || true)
+  if [ -n "$last_modified" ]; then
+    remote_mtime=$(python3 - "$last_modified" <<'PY' || true
+import sys
+from email.utils import parsedate_to_datetime
+
+try:
+    print(int(parsedate_to_datetime(sys.argv[1]).timestamp()))
+except (TypeError, ValueError, OverflowError):
+    pass
+PY
+)
+    cask_mtime=$(git log -1 --format=%ct -- "$CASK" 2>/dev/null || echo 0)
+    if [ -n "$remote_mtime" ] && [ "$remote_mtime" -le "${cask_mtime:-0}" ]; then
+      echo "already up-to-date ($cur_ver)"
+      exit 0
+    fi
+  fi
 fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-curl -fsSL --retry 2 --max-time 600 -o "$tmp/app.dmg" "$new_url"
+curl -fsSL --retry 2 --max-time 600 -H 'Cache-Control: no-cache' -o "$tmp/app.dmg" "$new_url"
 sha=$(sha256_file "$tmp/app.dmg")
+
+if [ "$cur_ver" = "$new_ver" ] && [ "$cur_url" = "$new_url" ] && [ "$cur_sha" = "$sha" ]; then
+  echo "already up-to-date ($cur_ver)"
+  exit 0
+fi
 
 cask_set_field "$CASK" version "$new_ver"
 cask_set_field "$CASK" sha256 "$sha"
