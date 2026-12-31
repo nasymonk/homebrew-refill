@@ -1,6 +1,6 @@
 cask "buhocleaner" do
-  version "1.19.4"
-  sha256 "1246154c126649802407aabc3bedbc10259eb88c01c1c39cf40a6d706dab0504"
+  version "1.19.5"
+  sha256 "e55c9e62c8682e9f6ea79cdb8b2f04471352cc2dcbda88cc1729929576ce0f86"
 
   # 上游 appcast 使用可变直链；脚本同步 version / url / sha256，并检测同版本文件被覆盖的情况
   url "https://pub-assets1.drbuho.com/buhocleaner/releases/buhocleaner.dmg"
